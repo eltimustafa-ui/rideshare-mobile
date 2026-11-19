@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Hyrja from "@/components/Hyrja";
 
 type Trip = {
   id: string;
@@ -18,9 +19,15 @@ type Request = {
   status: "nepritje" | "pranuar";
 } | null;
 
-export default function GjendjaUdhetimi({ initialTrip }: { initialTrip: Trip }) {
+export default function GjendjaUdhetimi({
+  initialTrip,
+  authenticated,
+}: {
+  initialTrip: Trip;
+  authenticated: boolean;
+}) {
   const [trip, setTrip] = useState(initialTrip);
-  const [owner, setOwner] = useState(false);
+  const [owner, setOwner] = useState<boolean | null>(null);
   const [request, setRequest] = useState<Request>(null);
   const [offline, setOffline] = useState(false);
   const [action, setAction] = useState("");
@@ -29,6 +36,7 @@ export default function GjendjaUdhetimi({ initialTrip }: { initialTrip: Trip }) 
   const mounted = useRef(true);
 
   const lex = useCallback(async () => {
+    if (!authenticated) return;
     if (reading.current) return;
     reading.current = true;
     try {
@@ -50,7 +58,7 @@ export default function GjendjaUdhetimi({ initialTrip }: { initialTrip: Trip }) 
     } finally {
       reading.current = false;
     }
-  }, [initialTrip.id]);
+  }, [authenticated, initialTrip.id]);
 
   useEffect(() => {
     mounted.current = true;
@@ -97,7 +105,18 @@ export default function GjendjaUdhetimi({ initialTrip }: { initialTrip: Trip }) 
       <p>Vende të lira: <strong>{trip.vende}</strong></p>
       <p>Statusi: <strong>{trip.vende > 0 ? "Aktiv" : "Plot"}</strong></p>
 
-      {owner ? (
+      {!authenticated ? (
+        <section aria-label="Hyrja e udhëtarit">
+          <h2>Dëshiron të kërkosh një vend?</h2>
+          <p>Hyr me GitHub. Llogaria e re regjistrohet automatikisht si udhëtar.</p>
+          <Hyrja
+            brenda={false}
+            callbackUrl={`/udhetimi/${encodeURIComponent(initialTrip.id)}`}
+          />
+        </section>
+      ) : owner === null ? (
+        <p role="status">Po lexohet roli dhe kërkesa nga serveri...</p>
+      ) : owner ? (
         <section aria-label="Kërkesa e udhëtarit">
           <h2>KËRKESA E UDHËTARIT</h2>
           {request ? (

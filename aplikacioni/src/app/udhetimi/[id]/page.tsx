@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
 import { gjejUdhetimin } from "@/lib/udhetimet";
 import Vendtakimi from "@/components/Vendtakimi";
 import RuajUdhëtimin from "@/components/RuajUdhëtimin";
@@ -30,6 +32,7 @@ export default async function Detajet({
   }
 
   if (!udhetim) notFound();
+  const session = await getServerSession(authOptions);
 
   return (
     <main>
@@ -39,7 +42,10 @@ export default async function Detajet({
       <p>Vendtakimi: {udhetim.vendtakimi}</p>
       <p>Vende të lira: {udhetim.vende}</p>
 
-      <GjendjaUdhetimi initialTrip={udhetim} />
+      <GjendjaUdhetimi
+        initialTrip={udhetim}
+        authenticated={Boolean(session?.user?.id)}
+      />
       <RuajUdhëtimin udhetimId={udhetim.id} />
       <Vendtakimi />
     </main>
