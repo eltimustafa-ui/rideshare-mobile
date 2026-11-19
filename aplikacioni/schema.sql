@@ -17,3 +17,28 @@ VALUES
 ON CONFLICT (id) DO NOTHING;
 
 SELECT * FROM udhetimet ORDER BY id;
+
+-- Java 10: kërkesat dhe gjendja e tyre ruhen në Neon.
+CREATE TABLE IF NOT EXISTS kerkesa_vendesh (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  udhetimi_id TEXT NOT NULL REFERENCES udhetimet(id),
+  udhetari_id TEXT NOT NULL REFERENCES profilet(github_id),
+  status TEXT NOT NULL DEFAULT 'nepritje'
+    CHECK (status IN ('nepritje', 'pranuar')),
+  krijuar_ne TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  perditesuar_ne TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (udhetimi_id, udhetari_id)
+);
+
+CREATE INDEX IF NOT EXISTS kerkesa_udhetimi_idx
+  ON kerkesa_vendesh(udhetimi_id);
+CREATE INDEX IF NOT EXISTS kerkesa_udhetari_idx
+  ON kerkesa_vendesh(udhetari_id);
+
+-- Pronari fillestar i udhëtimit 2 për testim. Zëvendësoje github_id me
+-- ID-në reale të llogarisë shofer gjatë laboratorit nëse është e nevojshme.
+INSERT INTO profilet (github_id, emri, roli)
+VALUES ('DEMO-SHOFER-2', 'Dritoni (demo)', 'shofer')
+ON CONFLICT (github_id) DO NOTHING;
+UPDATE udhetimet SET shofer_id = 'DEMO-SHOFER-2'
+WHERE id = '2' AND shofer_id IS NULL;

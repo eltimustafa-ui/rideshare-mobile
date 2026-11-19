@@ -10,13 +10,16 @@ export default function RuajUdhëtimin({ udhetimId }: { udhetimId: string }) {
   const [mesazhi, setMesazhi] = useState("");
 
   useEffect(() => {
-    try {
-      const ruajturLista = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
-      const lista = Array.isArray(ruajturLista) ? ruajturLista : [];
-      setRuajtur(lista.includes(udhetimId));
-    } catch {
-      setRuajtur(false);
-    }
+    const timer = window.setTimeout(() => {
+      try {
+        const ruajturLista = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
+        const lista = Array.isArray(ruajturLista) ? ruajturLista : [];
+        setRuajtur(lista.includes(udhetimId));
+      } catch {
+        setRuajtur(false);
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [udhetimId]);
 
   async function ruaj() {

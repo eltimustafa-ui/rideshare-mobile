@@ -1,7 +1,6 @@
-# RideShare (Java 3)
+# RideShare (Java 10)
 
-Ushtrim i javës 3, lënda Mobile 2026/2027: tre ekrane për një aplikacion udhëtimesh,
-nga skiza te kodi. Aplikacioni është në `aplikacioni/`, raporti në `java-03.md`.
+Projekt lëndor Mobile 2026/2027 për sinkronizimin e kërkesave dhe udhëtimeve. Aplikacioni është në `aplikacioni/`, raporti i javës 10 në `java-10.md`. Kërkesat ruhen realisht në Neon dhe ekrani përditësohet çdo 5 sekonda.
 
 ## Si ekzekutohet
 

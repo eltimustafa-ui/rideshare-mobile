@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { gjejUdhetimin } from "@/lib/udhetimet";
 import Vendtakimi from "@/components/Vendtakimi";
 import RuajUdhëtimin from "@/components/RuajUdhëtimin";
+import GjendjaUdhetimi from "@/components/GjendjaUdhetimi";
 
 export const dynamic = "force-dynamic";
 
@@ -38,15 +39,8 @@ export default async function Detajet({
       <p>Vendtakimi: {udhetim.vendtakimi}</p>
       <p>Vende të lira: {udhetim.vende}</p>
 
-      {udhetim.vende > 0 ? (
-        <Link className="action" href={`/udhetimi/${id}/kerkesa`}>
-          Provo kërkesën · simulim
-        </Link>
-      ) : (
-        <p role="status">Nuk ka vende të lira.</p>
-      )}
+      <GjendjaUdhetimi initialTrip={udhetim} />
       <RuajUdhëtimin udhetimId={udhetim.id} />
-      <p>Demonstrim mësimor · pa rezervim real</p>
       <Vendtakimi />
     </main>
   );

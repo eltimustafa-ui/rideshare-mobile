@@ -35,13 +35,9 @@ export default async function Kerkesa({
 
       {udhetim.vende > 0 ? (
         <>
-          <h1>Simulim: Në pritje</h1>
-          <p>
-            Kërkesa për {udhetim.nisja} nuk është dërguar te shoferi.
-          </p>
-          <p>
-            Ruajtjen dhe konfirmimin real do t’i shtojmë më vonë.
-          </p>
+          <h1>Kërkesa ruhet në server</h1>
+          <p>Kthehu te udhëtimi për të dërguar kërkesën dhe për të lexuar gjendjen live.</p>
+          <Link className="action" href={`/udhetimi/${id}`}>Hap udhëtimin</Link>
         </>
       ) : (
         <h1>Nuk ka vende të lira.</h1>
