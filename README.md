@@ -11,4 +11,14 @@ npm run dev
 ```
 
 Hape http://localhost:3000. Faqet: `/` (lista), `/udhetimi/1` (detajet),
-`/udhetimi/1/kerkesa` (kërkesa e simuluar), `/udhetimi/99` (nuk gjendet).
+`/udhetimi/1/kerkesa` (kërkesa), `/udhetimi/99` (nuk gjendet).
+
+## Konfigurimi në Vercel
+
+Për hyrjen me GitHub, shto variablat `GITHUB_ID`, `GITHUB_SECRET`,
+`NEXTAUTH_SECRET` dhe `NEXTAUTH_URL` te Project Settings → Environment Variables.
+Përdor Production për deploy-in publik. Te GitHub OAuth App, lejo callback-un:
+
+`https://rideshare-mobile-lemon.vercel.app/api/auth/callback/github`
+
+Mos publiko vlerat e sekreteve në repository ose raport.
