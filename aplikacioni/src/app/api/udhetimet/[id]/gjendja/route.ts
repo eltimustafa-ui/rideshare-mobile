@@ -39,18 +39,18 @@ export async function GET(
     let request = null;
     if (owner) {
       const rows = await sql`
-        SELECT k.id, k.udhetimi_id, k.udhetari_id, k.status,
+        SELECT k.id::text AS id, k.udhetimi_id, k.udhetari_id, k.status,
                p.emri AS udhetari_emri
         FROM kerkesa_vendesh k
         JOIN profilet p ON p.github_id = k.udhetari_id
         WHERE k.udhetimi_id = ${id}
-        ORDER BY k.krijuar_ne DESC
+        ORDER BY (k.status = 'nepritje') DESC, k.krijuar_ne DESC
         LIMIT 1
       `;
       request = rows[0] ?? null;
     } else {
       const rows = await sql`
-        SELECT k.id, k.udhetimi_id, k.udhetari_id, k.status,
+        SELECT k.id::text AS id, k.udhetimi_id, k.udhetari_id, k.status,
                p.emri AS udhetari_emri
         FROM kerkesa_vendesh k
         JOIN profilet p ON p.github_id = k.udhetari_id
@@ -86,10 +86,19 @@ export async function POST(
     return Response.json({ error: "Hyr në llogari." }, { status: 401 });
   }
 
-  const body = await request.json().catch(() => null) as { veprim?: string } | null;
+  let body: { veprim?: string; kerkesaId?: string } | null;
+  try {
+    body = await request.json() as { veprim?: string; kerkesaId?: string };
+  } catch {
+    body = null;
+  }
   const veprim = body?.veprim;
   if (veprim !== "kerkese" && veprim !== "prano") {
     return Response.json({ error: "Veprimi i pavlefshëm." }, { status: 400 });
+  }
+  const kerkesaId = body?.kerkesaId;
+  if (veprim === "prano" && (!kerkesaId || !/^[1-9]\d*$/.test(kerkesaId))) {
+    return Response.json({ error: "Zgjidh kërkesën që dëshiron të pranosh." }, { status: 400 });
   }
 
   const sql = getSql();
@@ -126,35 +135,48 @@ export async function POST(
       return Response.json({ ruajtur: true, status: "nepritje" });
     }
 
-    const requestRows = await sql`
-      WITH requesti AS (
-        UPDATE kerkesa_vendesh k
-        SET status = 'pranuar', perditesuar_ne = NOW()
-        WHERE k.udhetimi_id = ${id}
-          AND k.status = 'nepritje'
-          AND EXISTS (
-            SELECT 1 FROM udhetimet u
-            WHERE u.id = k.udhetimi_id
-              AND u.shofer_id = ${userId}
-              AND u.vende > 0
-          )
-        RETURNING k.id
-      ),
-      udhetimi AS (
-        UPDATE udhetimet u
-        SET vende = vende - 1
-        WHERE u.id = ${id}
-          AND u.shofer_id = ${userId}
-          AND u.vende > 0
-          AND EXISTS (SELECT 1 FROM requesti)
-        RETURNING u.id
-      )
-      SELECT
-        (SELECT id FROM requesti) AS request_id,
-        (SELECT id FROM udhetimi) AS udhetimi_id
-    `;
+    const [requestRows] = await sql.transaction([
+      sql`
+        WITH kandida AS MATERIALIZED (
+          SELECT k.id, k.udhetimi_id, k.udhetari_id
+          FROM kerkesa_vendesh k
+          JOIN udhetimet u ON u.id = k.udhetimi_id
+          WHERE k.id = ${kerkesaId}::bigint
+            AND k.udhetimi_id = ${id}
+            AND k.status = 'nepritje'
+            AND u.shofer_id = ${userId}
+            AND u.vende > 0
+          FOR UPDATE OF k, u
+        ),
+        udhetimi AS (
+          UPDATE udhetimet u
+          SET vende = u.vende - 1
+          FROM kandida k
+          WHERE u.id = k.udhetimi_id
+          RETURNING u.id
+        ),
+        pergjigjja AS (
+          UPDATE kerkesa_vendesh k
+          SET status = 'pranuar', perditesuar_ne = NOW()
+          FROM kandida c
+          JOIN udhetimi u ON u.id = c.udhetimi_id
+          WHERE k.id = c.id AND k.status = 'nepritje'
+          RETURNING k.id, k.udhetari_id
+        ),
+        njoftimi AS (
+          INSERT INTO njoftimet (kerkesa_id, marresi_id, lloji)
+          SELECT id, udhetari_id, 'pranuar'
+          FROM pergjigjja
+          ON CONFLICT (kerkesa_id) DO NOTHING
+          RETURNING id
+        )
+        SELECT
+          (SELECT id::text FROM pergjigjja) AS kerkesa_id,
+          (SELECT id::text FROM njoftimi) AS njoftim_id
+      `,
+    ]);
 
-    if (!requestRows[0]?.request_id || !requestRows[0]?.udhetimi_id) {
+    if (!requestRows[0]?.kerkesa_id || !requestRows[0]?.njoftim_id) {
       return Response.json({ error: "Nuk ka kërkesë për të pranuar ose nuk ka vende të lira." }, { status: 409 });
     }
 

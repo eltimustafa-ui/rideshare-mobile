@@ -42,3 +42,20 @@ VALUES ('DEMO-SHOFER-2', 'Dritoni (demo)', 'shofer')
 ON CONFLICT (github_id) DO NOTHING;
 UPDATE udhetimet SET shofer_id = 'DEMO-SHOFER-2'
 WHERE id = '2' AND shofer_id IS NULL;
+
+-- Java 11: përgjigjja e shoferit ruhet si njoftim personal i udhëtarit.
+CREATE TABLE IF NOT EXISTS njoftimet (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  kerkesa_id BIGINT NOT NULL UNIQUE
+    REFERENCES kerkesa_vendesh(id) ON DELETE CASCADE,
+  marresi_id TEXT NOT NULL REFERENCES profilet(github_id),
+  lloji TEXT NOT NULL CHECK (lloji IN ('pranuar', 'refuzuar')),
+  krijuar_ne TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  lexuar_ne TIMESTAMPTZ
+);
+
+CREATE INDEX IF NOT EXISTS njoftimet_marresi_krijuar_idx
+  ON njoftimet(marresi_id, krijuar_ne DESC);
+CREATE INDEX IF NOT EXISTS njoftimet_palexuara_idx
+  ON njoftimet(marresi_id)
+  WHERE lexuar_ne IS NULL;

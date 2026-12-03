@@ -1,6 +1,6 @@
-# RideShare (Java 10)
+# RideShare (Java 11)
 
-Projekt lëndor Mobile 2026/2027 për sinkronizimin e kërkesave dhe udhëtimeve. Aplikacioni është në `aplikacioni/`, raporti i javës 10 në `java-10.md`. Kërkesat ruhen realisht në Neon dhe ekrani përditësohet çdo 5 sekonda.
+Projekt lëndor Mobile 2026/2027 për kërkesat e udhëtimit dhe njoftimet personale. Aplikacioni është në `aplikacioni/`; raportet janë në `java-10.md` dhe `java-11.md`. Kërkesat dhe njoftimet ruhen në Neon, ndërsa ekranet rifreskohen çdo 5 sekonda.
 
 ## Si ekzekutohet
 
@@ -11,7 +11,11 @@ npm run dev
 ```
 
 Hape http://localhost:3000. Faqet: `/` (lista), `/udhetimi/1` (detajet),
-`/udhetimi/1/kerkesa` (kërkesa), `/udhetimi/99` (nuk gjendet).
+`/udhetimi/1/kerkesa` (kërkesa), `/njoftimet` (historia personale),
+`/njoftimet/1` (detaji i njoftimit) dhe `/udhetimi/99` (nuk gjendet).
+
+Pas javës 11, ekzekuto `aplikacioni/schema.sql` në Neon për të krijuar tabelën
+`njoftimet`. Migrimi duhet zbatuar para se shoferi të pranojë kërkesa në këtë version.
 
 ## Konfigurimi në Vercel
 

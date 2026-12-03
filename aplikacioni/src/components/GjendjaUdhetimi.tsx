@@ -14,7 +14,7 @@ type Trip = {
 };
 
 type Request = {
-  id: number;
+  id: string;
   udhetari_emri: string;
   status: "nepritje" | "pranuar";
 } | null;
@@ -71,7 +71,7 @@ export default function GjendjaUdhetimi({
     };
   }, [lex]);
 
-  async function vepro(veprim: "kerkese" | "prano") {
+  async function vepro(veprim: "kerkese" | "prano", kerkesaId?: string) {
     if (offline) return;
     setAction(veprim);
     setMessage(veprim === "kerkese" ? "Po dërgohet kërkesa..." : "Po ruhet pranimi...");
@@ -79,7 +79,7 @@ export default function GjendjaUdhetimi({
       const response = await fetch(`/api/udhetimet/${encodeURIComponent(trip.id)}/gjendja`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ veprim }),
+        body: JSON.stringify({ veprim, ...(kerkesaId ? { kerkesaId } : {}) }),
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Veprimi dështoi.");
@@ -127,7 +127,7 @@ export default function GjendjaUdhetimi({
                   className="action"
                   type="button"
                   disabled={Boolean(action) || offline || trip.vende <= 0}
-                  onClick={() => void vepro("prano")}
+                  onClick={() => void vepro("prano", request.id)}
                 >
                   {action === "prano" ? "Po ruhet..." : "Prano kërkesën"}
                 </button>
