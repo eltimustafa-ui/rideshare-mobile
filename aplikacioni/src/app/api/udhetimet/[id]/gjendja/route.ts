@@ -97,7 +97,12 @@ export async function POST(
     return Response.json({ error: "Veprimi i pavlefshëm." }, { status: 400 });
   }
   const kerkesaId = body?.kerkesaId;
-  if (veprim === "prano" && (!kerkesaId || !/^[1-9]\d*$/.test(kerkesaId))) {
+  if (veprim === "prano" && (
+    typeof kerkesaId !== "string"
+    || !/^[1-9]\d*$/.test(kerkesaId)
+    || kerkesaId.length > 19
+    || (kerkesaId.length === 19 && kerkesaId > "9223372036854775807")
+  )) {
     return Response.json({ error: "Zgjidh kërkesën që dëshiron të pranosh." }, { status: 400 });
   }
 
@@ -105,12 +110,6 @@ export async function POST(
   const userId = session.user.id;
 
   try {
-    await sql`
-      INSERT INTO profilet (github_id, emri)
-      VALUES (${userId}, ${session.user.name ?? "Student"})
-      ON CONFLICT (github_id) DO NOTHING
-    `;
-
     if (veprim === "kerkese") {
       const tripRows = await sql`
         SELECT vende, shofer_id FROM udhetimet WHERE id = ${id}
@@ -126,6 +125,12 @@ export async function POST(
       }
 
       await sql`
+        INSERT INTO profilet (github_id, emri)
+        VALUES (${userId}, ${session.user.name ?? "Student"})
+        ON CONFLICT (github_id) DO NOTHING
+      `;
+
+      await sql`
         INSERT INTO kerkesa_vendesh (udhetimi_id, udhetari_id, status)
         VALUES (${id}, ${userId}, 'nepritje')
         ON CONFLICT (udhetimi_id, udhetari_id)
@@ -133,6 +138,18 @@ export async function POST(
         WHERE kerkesa_vendesh.status = 'nepritje'
       `;
       return Response.json({ ruajtur: true, status: "nepritje" });
+    }
+
+    const tripRows = await sql`
+      SELECT shofer_id FROM udhetimet WHERE id = ${id}
+    `;
+    if (tripRows.length !== 1) {
+      return Response.json({ error: "Udhëtimi nuk u gjet." }, { status: 404 });
+    }
+    if (String(tripRows[0].shofer_id ?? "") !== userId) {
+      return Response.json({
+        error: "Pranimi lejohet vetëm për shoferin pronar të udhëtimit.",
+      }, { status: 403 });
     }
 
     const [requestRows] = await sql.transaction([
@@ -146,6 +163,9 @@ export async function POST(
             AND k.status = 'nepritje'
             AND u.shofer_id = ${userId}
             AND u.vende > 0
+            AND NOT EXISTS (
+              SELECT 1 FROM njoftimet n WHERE n.kerkesa_id = k.id
+            )
           FOR UPDATE OF k, u
         ),
         udhetimi AS (
@@ -177,7 +197,9 @@ export async function POST(
     ]);
 
     if (!requestRows[0]?.kerkesa_id || !requestRows[0]?.njoftim_id) {
-      return Response.json({ error: "Nuk ka kërkesë për të pranuar ose nuk ka vende të lira." }, { status: 409 });
+      return Response.json({
+        error: "Kërkesa nuk është në pritje ose vendi i fundit u konfirmua. Rifresko gjendjen.",
+      }, { status: 409 });
     }
 
     return Response.json({ ruajtur: true, status: "pranuar" });
