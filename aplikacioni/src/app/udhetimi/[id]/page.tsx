@@ -15,11 +15,16 @@ export default async function Detajet({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  let udhetim;
+  const udhetimResult = gjejUdhetimin(id).then(
+    (udhetim) => ({ ok: true as const, udhetim }),
+    () => ({ ok: false as const })
+  );
+  const [result, session] = await Promise.all([
+    udhetimResult,
+    getServerSession(authOptions),
+  ]);
 
-  try {
-    udhetim = await gjejUdhetimin(id);
-  } catch {
+  if (!result.ok) {
     return (
       <main>
         <h1>RideShare</h1>
@@ -31,8 +36,8 @@ export default async function Detajet({
     );
   }
 
+  const udhetim = result.udhetim;
   if (!udhetim) notFound();
-  const session = await getServerSession(authOptions);
 
   return (
     <main>
