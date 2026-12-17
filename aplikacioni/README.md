@@ -1,36 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# RideShare
 
-## Getting Started
+Aplikacioni për kërkesat e udhëtimit dhe njoftimet personale. Kërkesat dhe
+pranimet ruhen në Neon; gjendja rifreskohet çdo 5 sekonda.
 
-First, run the development server:
+## Nisja lokale
+
+Nga dosja `aplikacioni/`:
 
 ```bash
+npm ci
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Hape http://localhost:3000. Faqet kryesore: `/` (lista), `/udhetimi/1`
+(detajet), `/udhetimi/1/kerkesa` (kërkesa), `/njoftimet` dhe
+`/njoftimet/1`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Për konfigurimin fillestar, ekzekuto `schema.sql` në Neon SQL Editor. Për
+hyrjen me GitHub dhe databazën, konfiguro variablat `GITHUB_ID`,
+`GITHUB_SECRET`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL` dhe `DATABASE_URL` në
+`.env.local`. Mos publiko vlerat e tyre.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Testimi dhe ndërtimi
 
-## Learn More
+Nga kjo dosje, ekzekuto:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm test
+npm run lint
+npm run build
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Testet e pranimit përdorin përgjigje të simuluara të databazës. Ato nuk
+ndryshojnë Neon dhe nuk zëvendësojnë provën me dy sesione reale.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Publikimi në Vercel
 
-## Deploy on Vercel
+Vendos `aplikacioni/` si Root Directory të projektit Vercel dhe shto variablat
+private në mjedisin Production. Te GitHub OAuth App lejo callback-un:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+`https://rideshare-mobile-lemon.vercel.app/api/auth/callback/github`
